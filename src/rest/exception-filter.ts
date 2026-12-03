@@ -14,7 +14,7 @@ export class ExceptionFilter {
 
   public catch(err: Error, req: Request, res: Response, _next: NextFunction): void {
     if (err instanceof HttpError) {
-      this.logger.error(`[${req.method}] ${req.url} - ${err.statusCode} - ${err.message}`, err);
+      this.logger.warn(`[${req.method}] ${req.url} - ${err.statusCode} - ${err.message}`);
       res.status(err.statusCode).json({ error: err.message });
       return;
     }

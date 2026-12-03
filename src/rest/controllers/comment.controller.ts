@@ -5,19 +5,22 @@ import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { Component } from '../../types/index.js';
 import { ICommentService, CreateCommentDto, mapCommentToResponse } from '../../modules/comment/index.js';
+import { validateObjectIdParam } from '../middlewares/index.js';
 
 @injectable()
 export class CommentController extends BaseController {
   public override readonly path = '/offers/:offerId/comments';
 
   constructor(
-    @inject(Component.ICommentService) private readonly commentService: ICommentService
+    @inject(Component.ICommentService) private readonly commentService: ICommentService,
   ) {
     super();
   }
 
   public override getRouter(): Router {
     const router = Router({ mergeParams: true });
+
+    this.useGlobal(router, validateObjectIdParam('offerId'));
 
     router.get('/', asyncHandler(this.getMany.bind(this)));
     router.post('/', asyncHandler(this.create.bind(this)));

@@ -6,7 +6,7 @@ import { CreateOfferDto, UpdateOfferDto } from './dto/index.js';
 import { Component, TCity } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { CommentDocument } from '../comment/index.js';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../../shared/errors/index.js';
+import { ForbiddenError, NotFoundError } from '../../shared/errors/index.js';
 
 @injectable()
 export class OfferService implements IOfferService {
@@ -34,10 +34,6 @@ export class OfferService implements IOfferService {
   }
 
   public async findById(id: string): Promise<OfferDocument> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestError(`Offer id ${id} is not valid`);
-    }
-
     const offer = await this.offerModel
       .findById(id)
       .populate('author')
@@ -61,13 +57,6 @@ export class OfferService implements IOfferService {
   }
 
   public async deleteById(id: string, userId: string): Promise<void> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestError(`Offer id ${id} is not valid`);
-    }
-    if (!Types.ObjectId.isValid(userId)) {
-      throw new BadRequestError(`User id ${userId} is not valid`);
-    }
-
     const offer = await this.offerModel.findById(id);
 
     if (!offer) {
@@ -98,13 +87,6 @@ export class OfferService implements IOfferService {
   }
 
   public async updateById(id: string, dto: UpdateOfferDto, userId: string): Promise<OfferDocument> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestError(`Offer id ${id} is not valid`);
-    }
-    if (!Types.ObjectId.isValid(userId)) {
-      throw new BadRequestError(`User id ${userId} is not valid`);
-    }
-
     const offer = await this.offerModel.findById(id);
 
     if (!offer) {

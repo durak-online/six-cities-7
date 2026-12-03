@@ -8,6 +8,8 @@ import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { mapOfferToResponse } from '../../modules/offer/dto/offer-response.dto.js';
 import { IUserService } from '../../modules/user/index.js';
+import { validateObjectIdParam } from '../middlewares/index.js';
+import { validateCityNameParam } from '../middlewares/validate-city-name.middleware.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -29,13 +31,31 @@ export class OfferController extends BaseController {
     router.get('/', asyncHandler(this.getMany.bind(this)));
     router.post('/', asyncHandler(this.create.bind(this)));
     router.get('/favorites', asyncHandler(this.getFavorites.bind(this)));
-    router.get('/premium/:city', asyncHandler(this.getPremiumByCity.bind(this)));
+    router.get('/premium/:city',
+      this.use(validateCityNameParam('city')),
+      asyncHandler(this.getPremiumByCity.bind(this))
+    );
 
-    router.get('/:offerId', asyncHandler(this.getOne.bind(this)));
-    router.patch('/:offerId', asyncHandler(this.updateOne.bind(this)));
-    router.delete('/:offerId', asyncHandler(this.deleteOne.bind(this)));
-    router.post('/:offerId/favorite', asyncHandler(this.postFavorite.bind(this)));
-    router.delete('/:offerId/favorite', asyncHandler(this.deleteFavorite.bind(this)));
+    router.get('/:offerId',
+      this.use(validateObjectIdParam('offerId')),
+      asyncHandler(this.getOne.bind(this))
+    );
+    router.patch('/:offerId',
+      this.use(validateObjectIdParam('offerId')),
+      asyncHandler(this.updateOne.bind(this))
+    );
+    router.delete('/:offerId',
+      this.use(validateObjectIdParam('offerId')),
+      asyncHandler(this.deleteOne.bind(this))
+    );
+    router.post('/:offerId/favorite',
+      this.use(validateObjectIdParam('offerId')),
+      asyncHandler(this.postFavorite.bind(this))
+    );
+    router.delete('/:offerId/favorite',
+      this.use(validateObjectIdParam('offerId')),
+      asyncHandler(this.deleteFavorite.bind(this))
+    );
 
     return router;
   }
@@ -48,7 +68,7 @@ export class OfferController extends BaseController {
     const offers = await this.offerService.findAll(limit);
 
     const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user!.favouriteOffers);
+    const favourites = new Set(user?.favouriteOffers ?? []);
 
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
@@ -70,7 +90,7 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.findById(req.params.offerId);
 
     const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user!.favouriteOffers);
+    const favourites = new Set(user?.favouriteOffers ?? []);
 
     this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
@@ -84,7 +104,7 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.updateById(req.params.offerId, dto, this.mockUserId);
 
     const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user!.favouriteOffers);
+    const favourites = new Set(user?.favouriteOffers ?? []);
 
     this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
@@ -105,7 +125,7 @@ export class OfferController extends BaseController {
     const offers = await this.offerService.findPremiumByCity(req.params.city);
 
     const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user!.favouriteOffers);
+    const favourites = new Set(user?.favouriteOffers ?? []);
 
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
