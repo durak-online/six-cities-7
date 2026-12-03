@@ -48,7 +48,7 @@ export class UserController extends BaseController {
     const dto = plainToInstance(LoginUserDto, req.body);
     const salt = this.config.get('SALT');
 
-    const user = await this.userService.verifyUser(dto.email, dto.password, salt);
+    await this.userService.verifyUser(dto.email, dto.password, salt);
 
     // TODO генерировать JWT токен
     const mockToken = 'mock-jwt-token';

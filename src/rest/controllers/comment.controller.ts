@@ -4,8 +4,7 @@ import { inject, injectable } from 'inversify';
 import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { Component } from '../../types/index.js';
-import { ICommentService, CreateCommentDto } from '../../modules/comment/index.js';
-import { mapCommentToResponse } from '../../modules/comment/dto/comment-response.dto.js';
+import { ICommentService, CreateCommentDto, mapCommentToResponse } from '../../modules/comment/index.js';
 
 @injectable()
 export class CommentController extends BaseController {

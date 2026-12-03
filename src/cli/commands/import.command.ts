@@ -3,7 +3,7 @@ import { extname } from 'node:path';
 import { ICommand } from './command.interface.js';
 import chalk from 'chalk';
 import { inject, injectable } from 'inversify';
-import { Component, TRentalOffer } from '../../types/index.js';
+import { Component, TOffer } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { IDatabaseClient } from '../../shared/database/index.js';
 import { IFileReader } from '../../shared/file-readers/file-reader.interface.js';
@@ -19,7 +19,7 @@ export class ImportCommand implements ICommand {
   constructor(
     @inject(Component.ILogger) private readonly logger: ILogger,
     @inject(Component.IDatabaseClient) private readonly dbClient: IDatabaseClient,
-    @inject(Component.IFileReader) private readonly reader: IFileReader<TRentalOffer>,
+    @inject(Component.IFileReader) private readonly reader: IFileReader<TOffer>,
     @inject(Component.IUserService) private readonly userService: IUserService,
     @inject(Component.IOfferService) private readonly offerService: IOfferService,
     @inject(Component.IConfig) private readonly config: IConfig<RestSchema>,
@@ -99,11 +99,7 @@ export class ImportCommand implements ICommand {
     }
   }
 
-  private validateFile(filename: string | undefined): asserts filename is string {
-    if (!filename) {
-      throw new Error('No filename is provided');
-    }
-
+  private validateFile(filename: string): asserts filename is string {
     if (extname(filename).toLowerCase() !== REQUIRED_EXTENSION) {
       throw new Error(`Expected ${REQUIRED_EXTENSION} extension`);
     }

@@ -1,16 +1,16 @@
 import { createWriteStream, WriteStream } from 'node:fs';
-import { TRentalOffer } from '../../types/index.js';
+import { TOffer } from '../../types/index.js';
 import { TSV_LIST_SEPARATOR } from '../../constants/index.js';
 import { IFileWriter } from './file-writer.interface.js';
 
-export class TSVWriter implements IFileWriter<TRentalOffer> {
+export class TSVWriter implements IFileWriter<TOffer> {
   private readonly stream: WriteStream;
 
   constructor(path: string) {
     this.stream = createWriteStream(path, { encoding: 'utf-8' });
   }
 
-  public async write(offer: TRentalOffer): Promise<void> {
+  public async write(offer: TOffer): Promise<void> {
     const line = `${this.serialize(offer)}\n`;
 
     if (!this.stream.write(line)) {
@@ -24,7 +24,7 @@ export class TSVWriter implements IFileWriter<TRentalOffer> {
     });
   }
 
-  private serialize(offer: TRentalOffer): string {
+  private serialize(offer: TOffer): string {
     return [
       offer.title,
       offer.description,
@@ -33,7 +33,6 @@ export class TSVWriter implements IFileWriter<TRentalOffer> {
       offer.previewUrl,
       offer.photoUrls.join(TSV_LIST_SEPARATOR),
       String(offer.isPremium),
-      String(offer.isFavorite),
       offer.rating.toFixed(1),
       offer.housingType,
       String(offer.roomsCount),

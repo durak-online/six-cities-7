@@ -7,13 +7,18 @@ import { Component, TCity } from '../../types/index.js';
 import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { mapOfferToResponse } from '../../modules/offer/dto/offer-response.dto.js';
+import { IUserService } from '../../modules/user/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
   public override path = '/offers';
 
+  // заглушка для ID юзера, пока нет JWT
+  private mockUserId = '507f1f77bcf86cd799439011';
+
   constructor(
-    @inject(Component.IOfferService) private readonly offerService: IOfferService
+    @inject(Component.IOfferService) private readonly offerService: IOfferService,
+    @inject(Component.IUserService) private readonly userService: IUserService,
   ) {
     super();
   }
@@ -41,7 +46,11 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const limit = req.query.limit ? Number(req.query.limit) : 60;
     const offers = await this.offerService.findAll(limit);
-    this.ok(res, offers.map(mapOfferToResponse));
+
+    const user = await this.userService.findById(this.mockUserId);
+    const favourites = new Set(user!.favouriteOffers);
+
+    this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
   private async create(
@@ -50,11 +59,8 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const dto = plainToInstance(CreateOfferDto, req.body);
 
-    // заглушка для ID автора, пока нет JWT
-    const mockAuthorId = '507f1f77bcf86cd799439011';
-
-    const offer = await this.offerService.create(dto, mockAuthorId);
-    this.created(res, mapOfferToResponse(offer));
+    const offer = await this.offerService.create(dto, this.mockUserId);
+    this.created(res, mapOfferToResponse(offer, false));
   }
 
   private async getOne(
@@ -62,7 +68,11 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offer = await this.offerService.findById(req.params.offerId);
-    this.ok(res, mapOfferToResponse(offer));
+
+    const user = await this.userService.findById(this.mockUserId);
+    const favourites = new Set(user!.favouriteOffers);
+
+    this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
 
   private async updateOne(
@@ -71,21 +81,19 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const dto = plainToInstance(CreateOfferDto, req.body);
 
-    // заглушка для ID автора, пока нет JWT
-    const mockAuthorId = '507f1f77bcf86cd799439011';
+    const offer = await this.offerService.updateById(req.params.offerId, dto, this.mockUserId);
 
-    const offer = await this.offerService.updateById(req.params.offerId, dto, mockAuthorId);
-    this.ok(res, mapOfferToResponse(offer));
+    const user = await this.userService.findById(this.mockUserId);
+    const favourites = new Set(user!.favouriteOffers);
+
+    this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
 
   private async deleteOne(
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    // заглушка для ID автора, пока нет JWT
-    const mockAuthorId = '507f1f77bcf86cd799439011';
-
-    await this.offerService.deleteById(req.params.offerId, mockAuthorId);
+    await this.offerService.deleteById(req.params.offerId, this.mockUserId);
 
     this.noContent(res);
   }
@@ -95,30 +103,34 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(req.params.city);
-    this.ok(res, offers.map(mapOfferToResponse));
+
+    const user = await this.userService.findById(this.mockUserId);
+    const favourites = new Set(user!.favouriteOffers);
+
+    this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
   private async getFavorites(
     _req: Request,
     res: Response
   ): Promise<void> {
-    const offers = await this.offerService.findFavorites();
-    this.ok(res, offers.map(mapOfferToResponse));
+    const offers = await this.userService.getFavouriteOffers(this.mockUserId);
+    this.ok(res, offers.map((o) => mapOfferToResponse(o, true)));
   }
 
   private async postFavorite(
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.setFavorite(req.params.offerId, true);
-    this.ok(res, mapOfferToResponse(offer));
+    const offer = await this.userService.setFavouriteOffer(this.mockUserId, req.params.offerId, true);
+    this.ok(res, mapOfferToResponse(offer, true));
   }
 
   private async deleteFavorite(
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.setFavorite(req.params.offerId, false);
-    this.ok(res, mapOfferToResponse(offer));
+    const offer = await this.userService.setFavouriteOffer(this.mockUserId, req.params.offerId, false);
+    this.ok(res, mapOfferToResponse(offer, false));
   }
 }

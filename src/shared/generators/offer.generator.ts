@@ -45,7 +45,6 @@ export class OfferGenerator implements IGenerator {
       previewUrl: pickRandom(this.data.previewUrls),
       photoUrls: pickRandomManyUnique(this.data.photoUrls, PHOTOS_COUNT),
       isPremium: randomBoolean(),
-      isFavorite: randomBoolean(),
       rating: randomFloat(RATING_RANGE.min, RATING_RANGE.max, 1),
       housingType: asHousingType(pickRandom(HOUSING_TYPES)),
       roomsCount: randomInt(ROOMS_COUNT_RANGE.min, ROOMS_COUNT_RANGE.max),

@@ -1,9 +1,10 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, Types } from 'mongoose';
 import { USER_TYPES } from '../../constants/index.js';
 import { TUser } from '../../types/index.js';
 import { createSHA256 } from '../../shared/utils/index.js';
 
-export interface UserDocument extends TUser, Document {
+export interface UserDocument extends Omit<TUser, 'favouriteOffers'>, Document {
+  favouriteOffers: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 
@@ -18,6 +19,7 @@ const userSchema = new Schema<UserDocument>(
     photoUrl: { type: String },
     password: { type: String, required: true },
     type: { type: String, required: true, enum: [...USER_TYPES] },
+    favouriteOffers: { type: [Schema.Types.ObjectId], ref: 'Offer', default: [], },
   },
   {
     timestamps: true,

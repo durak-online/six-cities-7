@@ -1,5 +1,5 @@
 import { ContainerModule } from 'inversify';
-import { Component, TRentalOffer } from '../types/index.js';
+import { Component, TOffer } from '../types/index.js';
 import { ConsoleLogger } from '../shared/logging/console.logger.js';
 import { ILogger } from '../shared/logging/index.js';
 import { IDatabaseClient, MongoDatabaseClient } from '../shared/database/index.js';
@@ -13,7 +13,7 @@ export const cliModule = new ContainerModule((options) => {
   const cliLogger = new ConsoleLogger('[CLI]');
   options.bind<ILogger>(Component.ILogger).toConstantValue(cliLogger);
   options.bind<IDatabaseClient>(Component.IDatabaseClient).to(MongoDatabaseClient).inSingletonScope();
-  options.bind<IFileReader<TRentalOffer>>(Component.IFileReader).to(TSVReader).inSingletonScope();
+  options.bind<IFileReader<TOffer>>(Component.IFileReader).to(TSVReader).inSingletonScope();
   options.bind<IConfig<RestSchema>>(Component.IConfig).to(RestConfig).inSingletonScope();
 
   options.bind<ImportCommand>(Component.ImportCommand).to(ImportCommand).inSingletonScope();

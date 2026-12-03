@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify';
 import { Model, Types } from 'mongoose';
 import { ICommentService } from './comment-service.interface.js';
 import { CommentDocument } from './comment.entity.js';
-import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { CreateCommentDto } from './dto/index.js';
 import { Component } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { IOfferService } from '../offer/index.js';
