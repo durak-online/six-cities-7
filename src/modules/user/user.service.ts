@@ -1,18 +1,20 @@
 import { inject, injectable } from 'inversify';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { IUserService } from './user-service.interface.js';
 import { UserDocument } from './user.entity.js';
 import { CreateUserDto } from './dto/index.js';
 import { asUserType, Component } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { createSHA256 } from '../../shared/utils/index.js';
-import { ConflictError, UnauthorizedError } from '../../shared/errors/index.js';
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../../shared/errors/index.js';
+import { IOfferService, OfferDocument } from '../offer/index.js';
 
 @injectable()
 export class UserService implements IUserService {
   constructor(
     @inject(Component.ILogger) private readonly logger: ILogger,
-    @inject(Component.UserModel) private readonly userModel: Model<UserDocument>
+    @inject(Component.UserModel) private readonly userModel: Model<UserDocument>,
+    @inject(Component.IOfferService) private readonly offerService: IOfferService,
   ) {
   }
 
@@ -68,5 +70,35 @@ export class UserService implements IUserService {
     }
 
     return user;
+  }
+
+  public async getFavouriteOffers(id: string): Promise<OfferDocument[]> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestError('Invalid user id');
+    }
+    const user = await this.userModel.findById(id).exec();
+    if (!user) {
+      throw new NotFoundError(`User ${id} not found`);
+    }
+    return this.offerService.findByIds(user.favouriteOffers.map((o) => o.toString()));
+  }
+
+  public async setFavouriteOffer(id: string, offerId: string, state: boolean): Promise<OfferDocument> {
+    if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(offerId)) {
+      throw new BadRequestError('Invalid id');
+    }
+    const offer = await this.offerService.findById(offerId);
+    if (!offer) {
+      throw new NotFoundError(`Offer ${offerId} not found`);
+    }
+
+    await this.userModel.updateOne(
+      { _id: new Types.ObjectId(id) },
+      state
+        ? { $addToSet: { favouriteOffers: offerId } }
+        : { $pull: { favouriteOffers: offerId } }
+    ).exec();
+
+    return offer;
   }
 }

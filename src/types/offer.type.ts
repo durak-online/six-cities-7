@@ -4,7 +4,7 @@ import { TConvenience } from './convenience.type.js';
 import { TUser } from './user.type.js';
 import { TLocation } from './location.type.js';
 
-export type TRentalOffer = {
+export type TOffer = {
   title: string;
   description: string;
   publishDate: Date;
@@ -12,7 +12,6 @@ export type TRentalOffer = {
   previewUrl: string;
   photoUrls: string[];
   isPremium: boolean;
-  isFavorite: boolean;
   rating: number;
   housingType: THousingType;
   roomsCount: number;

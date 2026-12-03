@@ -1,4 +1,4 @@
-export * from './rental-offer.type.js';
+export * from './offer.type.js';
 export * from './convenience.type.js';
 export * from './user.type.js';
 export * from './user-type.type.js';

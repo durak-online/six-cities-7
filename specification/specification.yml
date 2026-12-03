@@ -340,6 +340,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/offer'
+        '400':
+          description: Невалидный id
     # 5.2 Редактирование
     patch:
       tags: [ offers ]
@@ -374,6 +376,8 @@ paths:
       responses:
         '204':
           description: Удалено
+        '400':
+          description: Невалидный id
         '401':
           description: Не авторизован
         '403':
@@ -395,6 +399,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/comment'
+        '400':
+          description: Невалидный id
     # 5.7 Добавление комментария
     post:
       tags: [ comments ]
@@ -438,6 +444,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offer'
+        '400':
+          description: Невалидное название города
 
   /offers/favorites:
     # 5.13 Список избранных предложений
@@ -470,6 +478,8 @@ paths:
       responses:
         '200':
           description: Добавлено в избранное
+        '400':
+          description: Невалидный id
         '401':
           description: Не авторизован
     delete:
@@ -482,6 +492,8 @@ paths:
       responses:
         '200':
           description: Удалено из избранного
+        '400':
+          description: Невалидный id
         '401':
           description: Не авторизован
 
@@ -536,6 +548,8 @@ paths:
                     type: string
         '400':
           description: Неверные данные
+        '401':
+          description: Неверные почта или пароль
 
   /users/me:
     # 5.11 Проверка состояния пользователя

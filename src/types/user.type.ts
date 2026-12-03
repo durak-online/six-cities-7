@@ -6,4 +6,5 @@ export type TUser = {
   photoUrl: string;
   password: string;
   type: TUserType;
+  favouriteOffers: string[]
 }

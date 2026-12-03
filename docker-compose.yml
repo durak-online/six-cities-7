@@ -1,7 +1,7 @@
 services:
   db:
     image: mongo:7.0
-    restart: always
+    restart: unless-stopped
     container_name: six-cities_mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
@@ -13,7 +13,7 @@ services:
 
   db_ui:
     image: mongo-express:1.0.2-20
-    restart: always
+    restart: unless-stopped
     container_name: six-cities_mongo_express
     ports:
       - "8081:8081"
