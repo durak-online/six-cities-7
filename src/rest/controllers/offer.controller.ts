@@ -4,12 +4,12 @@ import { inject, injectable } from 'inversify';
 import { IOfferService } from '../../modules/offer/index.js';
 import { CreateOfferDto, UpdateOfferDto } from '../../modules/offer/index.js';
 import { Component, TCity } from '../../types/index.js';
-import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { mapOfferToResponse } from '../../modules/offer/dto/offer-response.dto.js';
 import { IUserService } from '../../modules/user/index.js';
 import { validateObjectIdParam } from '../middlewares/index.js';
 import { validateCityNameParam } from '../middlewares/validate-city-name.middleware.js';
+import { validateDto } from '../middlewares/validate-dto.middleware.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -29,7 +29,10 @@ export class OfferController extends BaseController {
     const router = Router();
 
     router.get('/', asyncHandler(this.getMany.bind(this)));
-    router.post('/', asyncHandler(this.create.bind(this)));
+    router.post('/',
+      this.use(validateDto(CreateOfferDto)),
+      asyncHandler(this.create.bind(this))
+    );
     router.get('/favorites', asyncHandler(this.getFavorites.bind(this)));
     router.get('/premium/:city',
       this.use(validateCityNameParam('city')),
@@ -41,7 +44,7 @@ export class OfferController extends BaseController {
       asyncHandler(this.getOne.bind(this))
     );
     router.patch('/:offerId',
-      this.use(validateObjectIdParam('offerId')),
+      this.use(validateObjectIdParam('offerId'), validateDto(UpdateOfferDto)),
       asyncHandler(this.updateOne.bind(this))
     );
     router.delete('/:offerId',
@@ -77,9 +80,7 @@ export class OfferController extends BaseController {
     req: Request<unknown, unknown, CreateOfferDto>,
     res: Response
   ): Promise<void> {
-    const dto = plainToInstance(CreateOfferDto, req.body);
-
-    const offer = await this.offerService.create(dto, this.mockUserId);
+    const offer = await this.offerService.create(req.body, this.mockUserId);
     this.created(res, mapOfferToResponse(offer, false));
   }
 
@@ -99,9 +100,7 @@ export class OfferController extends BaseController {
     req: Request<{ offerId: string }, unknown, UpdateOfferDto>,
     res: Response
   ): Promise<void> {
-    const dto = plainToInstance(CreateOfferDto, req.body);
-
-    const offer = await this.offerService.updateById(req.params.offerId, dto, this.mockUserId);
+    const offer = await this.offerService.updateById(req.params.offerId, req.body, this.mockUserId);
 
     const user = await this.userService.findById(this.mockUserId);
     const favourites = new Set(user?.favouriteOffers ?? []);

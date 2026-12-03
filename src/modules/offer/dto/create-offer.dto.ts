@@ -1,16 +1,83 @@
 import { TCity, TConvenience, THousingType, TLocation } from '../../../types/index.js';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt, IsNotEmpty,
+  IsNumber,
+  IsString, IsUrl,
+  Length,
+  Max,
+  Min,
+  ValidateNested
+} from 'class-validator';
+import { CITY_LOCATIONS, CONVENIENCES, HOUSING_TYPES } from '../../../constants/index.js';
+import { Type } from 'class-transformer';
+import { LocationDto } from './location.dto.js';
 
 export class CreateOfferDto {
+  @IsNotEmpty()
+  @IsString({ message: 'Title must be a string' })
+  @Length(10, 100, { message: 'Title length must be between 10 and 100 characters' })
   public title!: string;
+
+  @IsNotEmpty()
+  @IsString({ message: 'Description must be a string' })
+  @Length(20, 1024, { message: 'Description length must be between 20 and 1024 characters' })
   public description!: string;
+
+  @IsNotEmpty()
+  @IsIn(Object.keys(CITY_LOCATIONS), { message: 'City must be one of supported cities' })
   public city!: TCity;
+
+  @IsNotEmpty()
+  @IsUrl({}, { each: true, message: 'Preview url must be a valid url' })
   public previewUrl!: string;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMinSize(6)
+  @ArrayMaxSize(6)
+  @IsUrl({}, { each: true, message: 'Photo url must be a valid url' })
   public photoUrls!: string[];
+
+  @IsNotEmpty()
+  @IsBoolean({ message: 'Premium must be a boolean' })
   public isPremium!: boolean;
+
+  @IsNotEmpty()
+  @IsString({ message: 'Housing type must be a string' })
+  @IsIn([...HOUSING_TYPES], { message: 'Housing type must be one of supported housing types' })
   public housingType!: THousingType;
+
+  @IsNotEmpty()
+  @IsInt({ message: 'Rooms count must be an integer' })
+  @Min(1, { message: 'Rooms count must be at least 1' })
+  @Max(8, { message: 'Rooms count must be no more than 8' })
   public roomsCount!: number;
+
+  @IsNotEmpty()
+  @IsInt({ message: 'Guests count must be an integer' })
+  @Min(1, { message: 'Guests count must be at least 1' })
+  @Max(10, { message: 'Guests count must be no more than 10' })
   public guestsCount!: number;
+
+  @IsNotEmpty()
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Price must be a number' })
+  @Min(100, { message: 'Price must be at least 1' })
+  @Max(100_000, { message: 'Price must be no more than 100 000' })
   public price!: number;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsIn([...CONVENIENCES], { each: true, message: 'Each convenience must be one of supported conveniences' })
   public conveniences!: TConvenience[];
+
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => LocationDto)
   public location!: TLocation;
 }
