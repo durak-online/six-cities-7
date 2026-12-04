@@ -1,0 +1,52 @@
+### Загрузка фото оффера
+POST http://localhost:8080/img/photos
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="photo"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test-image.jpg
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 201, "Response status is not 201");
+  });
+
+  client.log("Uploaded filepath: " + response.body.filepath);
+
+  // Сохраняем токен/путь для следующих запросов
+  client.global.set("uploadedPhotoPath", response.body.filepath);
+%}
+
+### Проверка: получить загруженную картинку
+GET http://localhost:8080{{uploadedPhotoPath}}
+
+### Создание оффера с загруженной картинкой
+POST http://localhost:8080/offers
+Content-Type: application/json
+
+{
+  "title": "Test offer title",
+  "description": "Test description for offer",
+  "city": "Paris",
+  "previewUrl": "{{uploadedPhotoPath}}",
+  "photoUrls": [
+    "{{uploadedPhotoPath}}",
+    "{{uploadedPhotoPath}}",
+    "{{uploadedPhotoPath}}",
+    "{{uploadedPhotoPath}}",
+    "{{uploadedPhotoPath}}",
+    "{{uploadedPhotoPath}}"
+  ],
+  "isPremium": false,
+  "housingType": "apartment",
+  "roomsCount": 2,
+  "guestsCount": 3,
+  "price": 1000,
+  "conveniences": ["Breakfast", "Washer"],
+  "location": {
+    "latitude": 48.85661,
+    "longitude": 2.351499
+  }
+}

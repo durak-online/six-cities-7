@@ -5,10 +5,12 @@ import {
   IsArray, IsBoolean,
   IsIn, IsInt,
   IsNumber, IsOptional,
-  IsString, IsUrl,
-  Length, Max, Min, ValidateNested
+  IsString,
+  Length, Matches,
+  Max, Min,
+  ValidateNested
 } from 'class-validator';
-import { CITY_LOCATIONS, CONVENIENCES, HOUSING_TYPES } from '../../../constants/index.js';
+import { CITY_LOCATIONS, CONVENIENCES, HOUSING_TYPES, IMAGE_PATH_RE } from '../../../constants/index.js';
 import { TCity, TConvenience, THousingType, TLocation } from '../../../types/index.js';
 import { Type } from 'class-transformer';
 import { LocationDto } from './location.dto.js';
@@ -29,7 +31,7 @@ export class UpdateOfferDto {
   public city!: TCity;
 
   @IsOptional()
-  @IsString({ message: 'Url must be a string' })
+  @Matches(IMAGE_PATH_RE, { each: true, message: 'Preview url must be a valid image path' })
   public previewUrl!: string;
 
   @IsOptional()
@@ -37,7 +39,7 @@ export class UpdateOfferDto {
   @ArrayNotEmpty()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
-  @IsUrl({}, { each: true, message: 'Photo url must be a valid url' })
+  @Matches(IMAGE_PATH_RE, { each: true, message: 'Photo url must be a valid image path' })
   public photoUrls!: string[];
 
   @IsOptional()

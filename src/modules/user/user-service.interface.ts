@@ -9,5 +9,6 @@ export interface IUserService {
   findOrCreate(dto: CreateUserDto, salt: string): Promise<UserDocument>;
   verifyUser(email: string, password: string, salt: string): Promise<UserDocument>;
   getFavouriteOffers(id: string): Promise<OfferDocument[]>;
-  setFavouriteOffer(id: string, offerId: string, state: boolean): Promise<OfferDocument>;
+  setFavouriteOffer(id: string, offer: OfferDocument, state: boolean): Promise<OfferDocument>;
+  updateAvatar(id: string, avatarUrl: string): Promise<boolean>;
 }

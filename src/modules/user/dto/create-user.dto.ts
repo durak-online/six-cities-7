@@ -1,6 +1,6 @@
-import { IsEmail, IsIn, IsNotEmpty, IsString, IsUrl, Length } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsString, Length, Matches } from 'class-validator';
 import { TUserType } from '../../../types/index.js';
-import { USER_TYPES } from '../../../constants/index.js';
+import { IMAGE_PATH_RE, USER_TYPES } from '../../../constants/index.js';
 
 export class CreateUserDto {
   @IsNotEmpty()
@@ -12,7 +12,7 @@ export class CreateUserDto {
   @IsEmail({}, { message: 'Email must be a valid email address' })
   public email!: string;
 
-  @IsUrl({}, { message: 'Photo url must be a valid url' })
+  @Matches(IMAGE_PATH_RE, { message: 'Photo url must be a valid image path' })
   public photoUrl!: string;
 
   @IsNotEmpty()

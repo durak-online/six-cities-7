@@ -1,12 +1,10 @@
 import { Router, Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
 import { inject, injectable } from 'inversify';
-import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { Component } from '../../types/index.js';
 import { ICommentService, CreateCommentDto, mapCommentToResponse } from '../../modules/comment/index.js';
-import { validateObjectIdParam } from '../middlewares/index.js';
-import { validateDto } from '../middlewares/validate-dto.middleware.js';
+import { validateObjectIdParam, validateDto, AuthMiddleware } from '../middlewares/index.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -14,6 +12,7 @@ export class CommentController extends BaseController {
 
   constructor(
     @inject(Component.ICommentService) private readonly commentService: ICommentService,
+    @inject(Component.AuthMiddleware) private readonly authMiddleware: AuthMiddleware,
   ) {
     super();
   }
@@ -25,7 +24,7 @@ export class CommentController extends BaseController {
 
     router.get('/', asyncHandler(this.getMany.bind(this)));
     router.post('/',
-      this.use(validateDto(CreateCommentDto)),
+      this.use(this.authMiddleware, validateDto(CreateCommentDto)),
       asyncHandler(this.create.bind(this))
     );
 
@@ -45,12 +44,7 @@ export class CommentController extends BaseController {
     req: Request<{ offerId: string }, unknown, CreateCommentDto>,
     res: Response
   ): Promise<void> {
-    const dto = plainToInstance(CreateCommentDto, req.body);
-
-    // Заглушка для ID автора, пока нет JWT
-    const mockAuthorId = '507f1f77bcf86cd799439011';
-
-    const comment = await this.commentService.create(dto, req.params.offerId, mockAuthorId);
+    const comment = await this.commentService.create(req.body, req.params.offerId, req.user._id.toString());
     this.created(res, mapCommentToResponse(comment));
   }
 }

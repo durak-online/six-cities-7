@@ -6,8 +6,9 @@ import { Component } from '../../types/index.js';
 import { IUserService, LoginUserDto } from '../../modules/user/index.js';
 import { IConfig, RestSchema } from '../../config/index.js';
 import { CreateUserDto, mapUserToResponse } from '../../modules/user/index.js';
-import { UnauthorizedError } from '../../shared/errors/index.js';
-import { validateDto } from '../middlewares/validate-dto.middleware.js';
+import { BadRequestError } from '../../shared/errors/index.js';
+import { AuthMiddleware, validateDto } from '../middlewares/index.js';
+import { imageUploadMiddleware } from '../middlewares/image-upload.middleware.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -16,6 +17,7 @@ export class UserController extends BaseController {
   constructor(
     @inject(Component.IUserService) private readonly userService: IUserService,
     @inject(Component.IConfig) private readonly config: IConfig<RestSchema>,
+    @inject(Component.AuthMiddleware) private readonly authMiddleware: AuthMiddleware,
   ) {
     super();
   }
@@ -31,7 +33,20 @@ export class UserController extends BaseController {
       this.use(validateDto(LoginUserDto)),
       asyncHandler(this.login.bind(this))
     );
-    router.get('/me', asyncHandler(this.getMe.bind(this)));
+
+    router.get('/me',
+      this.use(this.authMiddleware),
+      asyncHandler(this.getMe.bind(this))
+    );
+    router.post(
+      '/me/avatar',
+      this.use(this.authMiddleware, imageUploadMiddleware({
+        uploadDir: this.config.get('UPLOAD_DIRECTORY'),
+        folder: 'avatars',
+        fieldName: 'avatar',
+      })),
+      asyncHandler(this.uploadAvatar.bind(this)),
+    );
 
     return router;
   }
@@ -61,18 +76,19 @@ export class UserController extends BaseController {
   }
 
   private async getMe(
-    _req: Request,
+    req: Request,
     res: Response
   ): Promise<void> {
-    // пока нет JWT
-    const mockUserId = '507f1f77bcf86cd799439011';
+    this.ok(res, mapUserToResponse(req.user));
+  }
 
-    const user = await this.userService.findById(mockUserId);
-
-    if (!user) {
-      throw new UnauthorizedError();
+  private async uploadAvatar(req: Request, res: Response): Promise<void> {
+    if (!req.file) {
+      throw new BadRequestError('Avatar file is required (form field "avatar")');
     }
 
-    this.ok(res, mapUserToResponse(user));
+    const relativeUrl = `/img/avatars/${req.file.filename}`;
+    const success = await this.userService.updateAvatar(req.user._id.toString(), relativeUrl);
+    this.ok(res, { success });
   }
 }

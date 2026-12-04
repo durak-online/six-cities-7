@@ -8,13 +8,13 @@ import {
   IsIn,
   IsInt, IsNotEmpty,
   IsNumber,
-  IsString, IsUrl,
+  IsString,
   Length,
-  Max,
-  Min,
+  Matches,
+  Max, Min,
   ValidateNested
 } from 'class-validator';
-import { CITY_LOCATIONS, CONVENIENCES, HOUSING_TYPES } from '../../../constants/index.js';
+import { CITY_LOCATIONS, CONVENIENCES, HOUSING_TYPES, IMAGE_PATH_RE } from '../../../constants/index.js';
 import { Type } from 'class-transformer';
 import { LocationDto } from './location.dto.js';
 
@@ -34,14 +34,14 @@ export class CreateOfferDto {
   public city!: TCity;
 
   @IsNotEmpty()
-  @IsUrl({}, { each: true, message: 'Preview url must be a valid url' })
+  @Matches(IMAGE_PATH_RE, { each: true, message: 'Preview url must be a valid image path' })
   public previewUrl!: string;
 
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
-  @IsUrl({}, { each: true, message: 'Photo url must be a valid url' })
+  @Matches(IMAGE_PATH_RE, { each: true, message: 'Photo url must be a valid image path' })
   public photoUrls!: string[];
 
   @IsNotEmpty()

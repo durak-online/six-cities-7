@@ -6,7 +6,7 @@ import { CreateOfferDto, UpdateOfferDto } from './dto/index.js';
 import { Component, TCity } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { CommentDocument } from '../comment/index.js';
-import { ForbiddenError, NotFoundError } from '../../shared/errors/index.js';
+import { NotFoundError } from '../../shared/errors/index.js';
 
 @injectable()
 export class OfferService implements IOfferService {
@@ -33,17 +33,11 @@ export class OfferService implements IOfferService {
     return result;
   }
 
-  public async findById(id: string): Promise<OfferDocument> {
-    const offer = await this.offerModel
+  public async findById(id: string): Promise<OfferDocument | null> {
+    return await this.offerModel
       .findById(id)
       .populate('author')
       .exec();
-
-    if (!offer) {
-      throw new NotFoundError(`Offer with id ${id} not found`);
-    }
-
-    return offer;
   }
 
   public async findByIds(ids: string[]): Promise<OfferDocument[]> {
@@ -56,20 +50,10 @@ export class OfferService implements IOfferService {
       .exec();
   }
 
-  public async deleteById(id: string, userId: string): Promise<void> {
-    const offer = await this.offerModel.findById(id);
-
-    if (!offer) {
-      throw new NotFoundError(`Offer with id ${id} not found`);
-    }
-
-    if (offer.author.toString() !== userId) {
-      throw new ForbiddenError('You do not have permission to delete this offer');
-    }
-
-    await this.commentModel.deleteMany({ offerId: new Types.ObjectId(id) });
-    await this.offerModel.findByIdAndDelete(id).exec();
-    this.logger.info(`Offer and its comments deleted: ${id}`);
+  public async delete(offer: OfferDocument): Promise<void> {
+    await this.commentModel.deleteMany({ offerId: new Types.ObjectId(offer._id) }).exec();
+    await this.offerModel.findByIdAndDelete(offer._id).exec();
+    this.logger.info(`Offer and its comments deleted: ${offer._id}`);
   }
 
   public async updateRatingAndCommentsCount(offerId: string): Promise<void> {
@@ -86,28 +70,14 @@ export class OfferService implements IOfferService {
     }).exec();
   }
 
-  public async updateById(id: string, dto: UpdateOfferDto, userId: string): Promise<OfferDocument> {
-    const offer = await this.offerModel.findById(id);
-
-    if (!offer) {
-      throw new NotFoundError(`Offer with id ${id} not found`);
-    }
-
-    const authorId = offer.author instanceof Types.ObjectId
-      ? offer.author.toString()
-      : offer.author._id.toString();
-
-    if (authorId !== userId) {
-      throw new ForbiddenError('You do not have permission to edit this offer');
-    }
-
+  public async update(offer: OfferDocument, dto: UpdateOfferDto): Promise<OfferDocument> {
     const updatedOffer = await this.offerModel
-      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
+      .findByIdAndUpdate(offer._id, dto, { returnDocument: 'after' })
       .populate('author')
       .exec();
 
     if (!updatedOffer) {
-      throw new NotFoundError(`Offer with id ${id} not found`);
+      throw new NotFoundError(`Offer with id ${offer._id} not found`);
     }
 
     return updatedOffer;
