@@ -11,3 +11,5 @@ coverage
 *.log
 logs/
 .env
+uploads/
+!src/shared/uploads

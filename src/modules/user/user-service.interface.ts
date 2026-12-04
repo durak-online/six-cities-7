@@ -10,4 +10,5 @@ export interface IUserService {
   verifyUser(email: string, password: string, salt: string): Promise<UserDocument>;
   getFavouriteOffers(id: string): Promise<OfferDocument[]>;
   setFavouriteOffer(id: string, offer: OfferDocument, state: boolean): Promise<OfferDocument>;
+  updateAvatar(id: string, avatarUrl: string): Promise<boolean>;
 }

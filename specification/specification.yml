@@ -568,6 +568,35 @@ paths:
         '401':
           description: Не авторизован
 
+  /users/me/avatar:
+    post:
+      tags: [ users ]
+      summary: Загрузка аватара
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: image
+              required: true
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Аватар обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        '400':
+          description: Файл отсутствует или неверного типа
+        '401':
+          description: Не авторизован
+
   # Для файлов картинок
   /img/{folder}/{filename}:
     get:
@@ -598,3 +627,31 @@ paths:
                 format: binary
         '404':
           description: Файл не найден
+
+  /img/photos:
+    post:
+      tags: [ static ]
+      summary: Загрузка изображения
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: image
+              required: true
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Загружено (возвращается ссылка изображения)
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Файл не дошел до сервера

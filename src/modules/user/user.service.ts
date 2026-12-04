@@ -90,4 +90,16 @@ export class UserService implements IUserService {
 
     return offer;
   }
+
+  public async updateAvatar(id: string, avatarUrl: string): Promise<boolean> {
+    return await this.userModel.updateOne(
+      { _id: new Types.ObjectId(id) },
+      { $set: { avatarUrl: avatarUrl } }
+    ).exec()
+      .then(() => true)
+      .catch((err: Error) => {
+        this.logger.error('Error while updating user avatarUrl', err);
+        return false;
+      });
+  }
 }

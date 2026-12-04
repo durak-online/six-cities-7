@@ -7,6 +7,8 @@ import { getMongoURI } from '../shared/utils/index.js';
 import { ExceptionFilter } from './exception-filter.js';
 import express, { Express } from 'express';
 import { BaseController } from './controllers/index.js';
+import { mkdir } from 'node:fs';
+import { join } from 'node:path';
 
 @injectable()
 export class RestApp {
@@ -31,6 +33,7 @@ export class RestApp {
     this.registerMiddlewares();
     this.registerRoutes();
     this.registerExceptionFilter();
+    this.ensureUploadDirs(this.config.get('UPLOAD_DIRECTORY'));
 
     this.expressApp.listen(port, () => {
       this.logger.info(`Server started on http://localhost:${port}`);
@@ -65,5 +68,20 @@ export class RestApp {
   private registerExceptionFilter(): void {
     this.expressApp.use(this.exceptionFilter.catch.bind(this.exceptionFilter));
     this.logger.info('Exception filter registered');
+  }
+
+  private ensureUploadDirs(uploadDir: string): void {
+    mkdir(join(uploadDir, 'avatars'), { recursive: true }, (err) => {
+      if (err) {
+        throw err;
+      }
+    });
+    mkdir(join(uploadDir, 'photos'), { recursive: true }, (err) => {
+      if (err) {
+        throw err;
+      }
+    });
+
+    this.logger.info(`Ensured uploadDirs for path ${uploadDir}`);
   }
 }
