@@ -12,6 +12,7 @@ export const Component = {
   CommentModel: Symbol.for('CommentModel'),
   ExceptionFilter: Symbol.for('ExceptionFilter'),
   Controller: Symbol.for('Controller'),
+  AuthMiddleware: Symbol.for('AuthMiddleware'),
 
   ImportCommand: Symbol.for('ImportCommand'),
 } as const;

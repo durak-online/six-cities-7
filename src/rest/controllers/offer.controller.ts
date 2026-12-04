@@ -1,32 +1,47 @@
 import { Router, Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
 import { inject, injectable } from 'inversify';
-import { IOfferService } from '../../modules/offer/index.js';
+import { IOfferService, OfferDocument } from '../../modules/offer/index.js';
 import { CreateOfferDto, UpdateOfferDto } from '../../modules/offer/index.js';
 import { Component, TCity } from '../../types/index.js';
 import { BaseController } from './base-controller.js';
 import { mapOfferToResponse } from '../../modules/offer/dto/offer-response.dto.js';
 import { IUserService } from '../../modules/user/index.js';
-import { validateObjectIdParam } from '../middlewares/index.js';
-import { validateCityNameParam } from '../middlewares/validate-city-name.middleware.js';
-import { validateDto } from '../middlewares/validate-dto.middleware.js';
+import {
+  validateObjectIdParam,
+  validateCityNameParam,
+  validateDto,
+  attachDocumentMiddleware,
+  ownsDocumentMiddleware,
+  AuthMiddleware, IDocumentLoader
+} from '../middlewares/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
   public override path = '/offers';
 
-  // заглушка для ID юзера, пока нет JWT
-  private mockUserId = '507f1f77bcf86cd799439011';
-
   constructor(
     @inject(Component.IOfferService) private readonly offerService: IOfferService,
     @inject(Component.IUserService) private readonly userService: IUserService,
+    @inject(Component.AuthMiddleware) private readonly authMiddleware: AuthMiddleware,
   ) {
     super();
   }
 
   public override getRouter(): Router {
     const router = Router();
+
+    const offerLoader = attachDocumentMiddleware<OfferDocument>(this.offerService, {
+      paramName: 'offerId',
+      entityName: 'Offer',
+      ttlMs: 5_000,
+    });
+    const offerOwned = ownsDocumentMiddleware(offerLoader, {
+      paramName: 'offerId',
+      getOwnerId: (offer) => offer.author._id.toString(),
+    });
+
+    this.useGlobal(router, this.authMiddleware);
 
     router.get('/', asyncHandler(this.getMany.bind(this)));
     router.post('/',
@@ -40,24 +55,33 @@ export class OfferController extends BaseController {
     );
 
     router.get('/:offerId',
-      this.use(validateObjectIdParam('offerId')),
-      asyncHandler(this.getOne.bind(this))
+      this.use(validateObjectIdParam('offerId'), offerLoader.middleware),
+      asyncHandler(this.getOne.bind(this, offerLoader))
     );
     router.patch('/:offerId',
-      this.use(validateObjectIdParam('offerId'), validateDto(UpdateOfferDto)),
-      asyncHandler(this.updateOne.bind(this))
+      this.use(
+        validateObjectIdParam('offerId'),
+        offerLoader.middleware,
+        offerOwned,
+        validateDto(UpdateOfferDto),
+      ),
+      asyncHandler(this.updateOne.bind(this, offerLoader))
     );
     router.delete('/:offerId',
-      this.use(validateObjectIdParam('offerId')),
-      asyncHandler(this.deleteOne.bind(this))
+      this.use(
+        validateObjectIdParam('offerId'),
+        offerLoader.middleware,
+        offerOwned
+      ),
+      asyncHandler(this.deleteOne.bind(this, offerLoader))
     );
     router.post('/:offerId/favorite',
-      this.use(validateObjectIdParam('offerId')),
-      asyncHandler(this.postFavorite.bind(this))
+      this.use(validateObjectIdParam('offerId'), offerLoader.middleware),
+      asyncHandler(this.postFavorite.bind(this, offerLoader))
     );
     router.delete('/:offerId/favorite',
-      this.use(validateObjectIdParam('offerId')),
-      asyncHandler(this.deleteFavorite.bind(this))
+      this.use(validateObjectIdParam('offerId'), offerLoader.middleware),
+      asyncHandler(this.deleteFavorite.bind(this, offerLoader))
     );
 
     return router;
@@ -69,10 +93,7 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const limit = req.query.limit ? Number(req.query.limit) : 60;
     const offers = await this.offerService.findAll(limit);
-
-    const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user?.favouriteOffers ?? []);
-
+    const favourites = new Set(req.user.favouriteOffers ?? []);
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
@@ -80,40 +101,41 @@ export class OfferController extends BaseController {
     req: Request<unknown, unknown, CreateOfferDto>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.create(req.body, this.mockUserId);
+    const offer = await this.offerService.create(req.body, req.user._id.toString());
     this.created(res, mapOfferToResponse(offer, false));
   }
 
   private async getOne(
+    loader: IDocumentLoader<OfferDocument>,
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.findById(req.params.offerId);
-
-    const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user?.favouriteOffers ?? []);
-
+    const offer = loader.get(req.params.offerId);
+    const favourites = new Set(req.user.favouriteOffers ?? []);
     this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
 
   private async updateOne(
+    loader: IDocumentLoader<OfferDocument>,
     req: Request<{ offerId: string }, unknown, UpdateOfferDto>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.updateById(req.params.offerId, req.body, this.mockUserId);
+    const offer = loader.get(req.params.offerId);
+    const updated = await this.offerService.update(offer, req.body);
+    loader.invalidate(req.params.offerId);
 
-    const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user?.favouriteOffers ?? []);
-
-    this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
+    const favourites = new Set(req.user.favouriteOffers ?? []);
+    this.ok(res, mapOfferToResponse(updated, favourites.has(updated._id)));
   }
 
   private async deleteOne(
+    loader: IDocumentLoader<OfferDocument>,
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    await this.offerService.deleteById(req.params.offerId, this.mockUserId);
-
+    const offer = loader.get(req.params.offerId);
+    await this.offerService.delete(offer);
+    loader.invalidate(req.params.offerId);
     this.noContent(res);
   }
 
@@ -122,34 +144,35 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(req.params.city);
-
-    const user = await this.userService.findById(this.mockUserId);
-    const favourites = new Set(user?.favouriteOffers ?? []);
-
+    const favourites = new Set(req.user.favouriteOffers ?? []);
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
   private async getFavorites(
-    _req: Request,
+    req: Request,
     res: Response
   ): Promise<void> {
-    const offers = await this.userService.getFavouriteOffers(this.mockUserId);
+    const offers = await this.userService.getFavouriteOffers(req.user._id.toString());
     this.ok(res, offers.map((o) => mapOfferToResponse(o, true)));
   }
 
   private async postFavorite(
+    loader: IDocumentLoader<OfferDocument>,
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const offer = await this.userService.setFavouriteOffer(this.mockUserId, req.params.offerId, true);
+    const offer = loader.get(req.params.offerId);
+    await this.userService.setFavouriteOffer(req.user._id.toString(), offer, true);
     this.ok(res, mapOfferToResponse(offer, true));
   }
 
   private async deleteFavorite(
+    loader: IDocumentLoader<OfferDocument>,
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
-    const offer = await this.userService.setFavouriteOffer(this.mockUserId, req.params.offerId, false);
+    const offer = loader.get(req.params.offerId);
+    await this.userService.setFavouriteOffer(req.user._id.toString(), offer, false);
     this.ok(res, mapOfferToResponse(offer, false));
   }
 }

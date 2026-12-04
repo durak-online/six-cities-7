@@ -7,7 +7,7 @@ import { IUserService, LoginUserDto } from '../../modules/user/index.js';
 import { IConfig, RestSchema } from '../../config/index.js';
 import { CreateUserDto, mapUserToResponse } from '../../modules/user/index.js';
 import { UnauthorizedError } from '../../shared/errors/index.js';
-import { validateDto } from '../middlewares/validate-dto.middleware.js';
+import { validateDto } from '../middlewares/index.js';
 
 @injectable()
 export class UserController extends BaseController {

@@ -5,8 +5,7 @@ import { plainToInstance } from 'class-transformer';
 import { BaseController } from './base-controller.js';
 import { Component } from '../../types/index.js';
 import { ICommentService, CreateCommentDto, mapCommentToResponse } from '../../modules/comment/index.js';
-import { validateObjectIdParam } from '../middlewares/index.js';
-import { validateDto } from '../middlewares/validate-dto.middleware.js';
+import { validateObjectIdParam, validateDto } from '../middlewares/index.js';
 
 @injectable()
 export class CommentController extends BaseController {

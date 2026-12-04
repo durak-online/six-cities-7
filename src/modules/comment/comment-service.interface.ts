@@ -1,5 +1,5 @@
 import { CommentDocument } from './comment.entity.js';
-import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { CreateCommentDto } from './dto/index.js';
 
 export interface ICommentService {
   create(dto: CreateCommentDto, offerId: string, authorId: string): Promise<CommentDocument>;

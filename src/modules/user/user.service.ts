@@ -6,7 +6,7 @@ import { CreateUserDto } from './dto/index.js';
 import { asUserType, Component } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { createSHA256 } from '../../shared/utils/index.js';
-import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../../shared/errors/index.js';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../../shared/errors/index.js';
 import { IOfferService, OfferDocument } from '../offer/index.js';
 
 @injectable()
@@ -73,9 +73,6 @@ export class UserService implements IUserService {
   }
 
   public async getFavouriteOffers(id: string): Promise<OfferDocument[]> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestError('Invalid user id');
-    }
     const user = await this.userModel.findById(id).exec();
     if (!user) {
       throw new NotFoundError(`User ${id} not found`);
@@ -83,20 +80,12 @@ export class UserService implements IUserService {
     return this.offerService.findByIds(user.favouriteOffers.map((o) => o.toString()));
   }
 
-  public async setFavouriteOffer(id: string, offerId: string, state: boolean): Promise<OfferDocument> {
-    if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(offerId)) {
-      throw new BadRequestError('Invalid id');
-    }
-    const offer = await this.offerService.findById(offerId);
-    if (!offer) {
-      throw new NotFoundError(`Offer ${offerId} not found`);
-    }
-
+  public async setFavouriteOffer(id: string, offer: OfferDocument, state: boolean): Promise<OfferDocument> {
     await this.userModel.updateOne(
       { _id: new Types.ObjectId(id) },
       state
-        ? { $addToSet: { favouriteOffers: offerId } }
-        : { $pull: { favouriteOffers: offerId } }
+        ? { $addToSet: { favouriteOffers: offer._id } }
+        : { $pull: { favouriteOffers: offer._id } }
     ).exec();
 
     return offer;
