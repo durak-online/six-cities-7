@@ -84,7 +84,7 @@ export class ImportCommand implements ICommand {
           salt
         );
 
-        await this.offerService.create(offer, user._id.toString());
+        await this.offerService.create(offer, user);
 
         importedCount++;
       }
@@ -92,6 +92,7 @@ export class ImportCommand implements ICommand {
       this.logger.info(chalk.green(`Импорт завершен. Всего ${importedCount} предложений.`));
     } catch (err) {
       this.logger.error(chalk.red('Ошибка при импорте данных'), err as Error);
+      process.exitCode = 1;
     } finally {
       if (this.dbClient.isConnected()) {
         await this.dbClient.disconnect();

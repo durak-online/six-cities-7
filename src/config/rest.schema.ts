@@ -13,6 +13,7 @@ export type RestSchema = {
   DB_NAME: string;
   UPLOAD_DIRECTORY: string;
   JWT_SECRET: string;
+  CORS_ORIGIN: string;
 }
 
 export const configRestSchema = convict<RestSchema>({
@@ -68,6 +69,12 @@ export const configRestSchema = convict<RestSchema>({
     doc: 'JWT secret for user sessions',
     format: String,
     env: 'JWT_SECRET',
-    default: 'super-duper-difficult-long-secret',
-  }
+    default: null,
+  },
+  CORS_ORIGIN: {
+    doc: 'Allowed origin',
+    format: String,
+    env: 'CORS_ORIGIN',
+    default: '*',
+  },
 });

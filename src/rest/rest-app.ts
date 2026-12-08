@@ -7,8 +7,9 @@ import { getMongoURI } from '../shared/utils/index.js';
 import { ExceptionFilter } from './exception-filter.js';
 import express, { Express } from 'express';
 import { BaseController } from './controllers/index.js';
-import { mkdir } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import cors from 'cors';
 
 @injectable()
 export class RestApp {
@@ -54,6 +55,12 @@ export class RestApp {
   }
 
   private registerMiddlewares(): void {
+    this.expressApp.use(cors({
+      origin: this.config.get('CORS_ORIGIN'),
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }));
     this.expressApp.use(express.json());
     this.logger.info('Middlewares registered');
   }
@@ -71,16 +78,8 @@ export class RestApp {
   }
 
   private ensureUploadDirs(uploadDir: string): void {
-    mkdir(join(uploadDir, 'avatars'), { recursive: true }, (err) => {
-      if (err) {
-        throw err;
-      }
-    });
-    mkdir(join(uploadDir, 'photos'), { recursive: true }, (err) => {
-      if (err) {
-        throw err;
-      }
-    });
+    mkdirSync(join(uploadDir, 'avatars'), { recursive: true });
+    mkdirSync(join(uploadDir, 'photos'), { recursive: true });
 
     this.logger.info(`Ensured uploadDirs for path ${uploadDir}`);
   }

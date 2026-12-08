@@ -1,12 +1,16 @@
 import { Router, Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
 import { inject, injectable } from 'inversify';
-import { IOfferService, OfferDocument } from '../../modules/offer/index.js';
+import {
+  IOfferService,
+  mapOfferToDetailResponse,
+  mapOfferToPreviewResponse,
+  OfferDocument
+} from '../../modules/offer/index.js';
 import { CreateOfferDto, UpdateOfferDto } from '../../modules/offer/index.js';
 import { Component, TCity } from '../../types/index.js';
 import { BaseController } from './base-controller.js';
-import { mapOfferToResponse } from '../../modules/offer/dto/offer-response.dto.js';
-import { IUserService } from '../../modules/user/index.js';
+import { IUserService, UserDocument } from '../../modules/user/index.js';
 import {
   validateObjectIdParam,
   validateCityNameParam,
@@ -16,6 +20,7 @@ import {
   AuthMiddleware, IDocumentLoader
 } from '../middlewares/index.js';
 import { requireAuth } from '../middlewares/require-auth.middleware.js';
+import { BadRequestError } from '../../shared/errors/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -105,9 +110,13 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const limit = req.query.limit ? Number(req.query.limit) : 60;
+    if (!Number.isInteger(limit) || limit <= 0) {
+      throw new BadRequestError('Limit must be a positive integer');
+    }
+
     const offers = await this.offerService.findAll(limit);
-    const favourites = new Set(req.user?.favouriteOffers ?? []);
-    this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
+    const favourites = this.getUserFavorites(req);
+    this.ok(res, offers.map((o) => mapOfferToPreviewResponse(o, favourites.has(o._id.toString()))));
   }
 
   private async create(
@@ -115,8 +124,8 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const user = this.getCurrentUser(req);
-    const offer = await this.offerService.create(req.body, user._id.toString());
-    this.created(res, mapOfferToResponse(offer, false));
+    const offer = await this.offerService.create(req.body, user);
+    this.created(res, mapOfferToDetailResponse(offer, false));
   }
 
   private async getOne(
@@ -125,8 +134,8 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offer = loader.get(req.params.offerId);
-    const favourites = new Set(req.user?.favouriteOffers ?? []);
-    this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
+    const favourites = this.getUserFavorites(req);
+    this.ok(res, mapOfferToDetailResponse(offer, favourites.has(offer._id.toString())));
   }
 
   private async updateOne(
@@ -138,8 +147,8 @@ export class OfferController extends BaseController {
     const updated = await this.offerService.update(offer, req.body);
     loader.invalidate(req.params.offerId);
 
-    const favourites = new Set(req.user?.favouriteOffers ?? []);
-    this.ok(res, mapOfferToResponse(updated, favourites.has(updated._id)));
+    const favourites = this.getUserFavorites(req);
+    this.ok(res, mapOfferToDetailResponse(updated, favourites.has(updated._id.toString())));
   }
 
   private async deleteOne(
@@ -158,8 +167,8 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(req.params.city);
-    const favourites = new Set(req.user?.favouriteOffers ?? []);
-    this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
+    const favourites = this.getUserFavorites(req);
+    this.ok(res, offers.map((o) => mapOfferToPreviewResponse(o, favourites.has(o._id.toString()))));
   }
 
   private async getFavorites(
@@ -167,8 +176,8 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const user = this.getCurrentUser(req);
-    const offers = await this.userService.getFavouriteOffers(user._id.toString());
-    this.ok(res, offers.map((o) => mapOfferToResponse(o, true)));
+    const offers = await this.userService.getFavouriteOffers(user);
+    this.ok(res, offers.map((o) => mapOfferToDetailResponse(o, true)));
   }
 
   private async postFavorite(
@@ -178,8 +187,8 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const user = this.getCurrentUser(req);
     const offer = loader.get(req.params.offerId);
-    await this.userService.setFavouriteOffer(user._id.toString(), offer, true);
-    this.ok(res, mapOfferToResponse(offer, true));
+    await this.userService.setFavouriteOffer(user, offer, true);
+    this.ok(res, mapOfferToDetailResponse(offer, true));
   }
 
   private async deleteFavorite(
@@ -189,7 +198,11 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const user = this.getCurrentUser(req);
     const offer = loader.get(req.params.offerId);
-    await this.userService.setFavouriteOffer(user._id.toString(), offer, false);
-    this.ok(res, mapOfferToResponse(offer, false));
+    await this.userService.setFavouriteOffer(user, offer, false);
+    this.ok(res, mapOfferToDetailResponse(offer, false));
+  }
+
+  private getUserFavorites(req: { user?: UserDocument }): Set<string> {
+    return new Set(req.user?.favouriteOffers.map(String) ?? []);
   }
 }

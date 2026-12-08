@@ -6,7 +6,7 @@ import { Component } from '../../types/index.js';
 import { IUserService, LoginUserDto } from '../../modules/user/index.js';
 import { IConfig, RestSchema } from '../../config/index.js';
 import { CreateUserDto, mapUserToResponse } from '../../modules/user/index.js';
-import { BadRequestError } from '../../shared/errors/index.js';
+import { BadRequestError, ConflictError } from '../../shared/errors/index.js';
 import { AuthMiddleware, validateDto } from '../middlewares/index.js';
 import { imageUploadMiddleware } from '../middlewares/image-upload.middleware.js';
 import { requireAuth } from '../middlewares/require-auth.middleware.js';
@@ -33,7 +33,7 @@ export class UserController extends BaseController {
     ];
 
     router.post('/',
-      this.use(validateDto(CreateUserDto)),
+      this.use(this.authMiddleware, validateDto(CreateUserDto)),
       asyncHandler(this.register.bind(this))
     );
     router.post('/login',
@@ -62,6 +62,10 @@ export class UserController extends BaseController {
     req: Request<unknown, unknown, CreateUserDto>,
     res: Response
   ): Promise<void> {
+    if (req.user) {
+      throw new ConflictError('You are already a registered user');
+    }
+
     const salt = this.config.get('SALT');
 
     const user = await this.userService.create(req.body, salt);
@@ -93,7 +97,7 @@ export class UserController extends BaseController {
 
     const user = this.getCurrentUser(req);
     const relativeUrl = `/img/avatars/${req.file.filename}`;
-    const success = await this.userService.updateAvatar(user._id.toString(), relativeUrl);
-    this.ok(res, { success });
+    const updatedUser = await this.userService.updateAvatar(user, relativeUrl);
+    this.ok(res, mapUserToResponse(updatedUser));
   }
 }

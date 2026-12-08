@@ -16,11 +16,13 @@
     "compile": "tsc -p tsconfig.json",
     "clean": "rimraf dist",
     "ts": "tsx",
-    "mock:server": "json-server ./mocks/mock-server-data.json --port 3000"
+    "mock:server": "json-server ./mocks/mock-server-data.json --port 3000",
+    "cli": "npm run build && node ./dist/main.cli.js"
   },
   "devDependencies": {
     "@types/convict": "^6.1.6",
     "@types/convict-format-with-validator": "^6.0.6",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
@@ -45,6 +47,7 @@
     "class-validator": "^0.15.1",
     "convict": "^6.2.5",
     "convict-format-with-validator": "^6.2.0",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.7",
     "express": "^5.3.0",
     "express-async-handler": "^1.2.0",
