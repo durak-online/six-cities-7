@@ -1,11 +1,12 @@
 import { inject, injectable } from 'inversify';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { ICommentService } from './comment-service.interface.js';
 import { CommentDocument } from './comment.entity.js';
 import { CreateCommentDto } from './dto/index.js';
 import { Component } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
-import { IOfferService } from '../offer/index.js';
+import { IOfferService, OfferDocument } from '../offer/index.js';
+import { UserDocument } from '../user/index.js';
 
 @injectable()
 export class CommentService implements ICommentService {
@@ -16,26 +17,26 @@ export class CommentService implements ICommentService {
   ) {
   }
 
-  public async create(dto: CreateCommentDto, offerId: string, authorId: string): Promise<CommentDocument> {
+  public async create(dto: CreateCommentDto, offer: OfferDocument, author: UserDocument): Promise<CommentDocument> {
     const commentData = {
       ...dto,
-      offerId: new Types.ObjectId(offerId),
-      author: new Types.ObjectId(authorId),
+      offerId: offer._id,
+      author: author._id,
       publishDate: new Date(),
     };
 
     const result = await this.commentModel.create(commentData);
     await result.populate('author');
-    this.logger.info(`Comment created for offer: ${offerId}`);
+    this.logger.info(`Comment created for offer: ${offer._id}`);
 
-    await this.offerService.updateRatingAndCommentsCount(offerId);
+    await this.offerService.updateRatingAndCommentsCount(offer);
 
     return result;
   }
 
-  public async findByOfferId(offerId: string): Promise<CommentDocument[]> {
+  public async findByOffer(offer: OfferDocument): Promise<CommentDocument[]> {
     return this.commentModel
-      .find({ offerId: new Types.ObjectId(offerId) })
+      .find({ offerId: offer._id })
       .sort({ publishDate: -1 })
       .limit(50)
       .populate('author')

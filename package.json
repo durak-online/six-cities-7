@@ -16,7 +16,8 @@
     "compile": "tsc -p tsconfig.json",
     "clean": "rimraf dist",
     "ts": "tsx",
-    "mock:server": "json-server ./mocks/mock-server-data.json --port 3000"
+    "mock:server": "json-server ./mocks/mock-server-data.json --port 3000",
+    "cli": "npm run build && node ./dist/main.cli.js"
   },
   "devDependencies": {
     "@types/convict": "^6.1.6",

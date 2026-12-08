@@ -69,7 +69,7 @@ export const configRestSchema = convict<RestSchema>({
     doc: 'JWT secret for user sessions',
     format: String,
     env: 'JWT_SECRET',
-    default: 'super-duper-difficult-long-secret',
+    default: null,
   },
   CORS_ORIGIN: {
     doc: 'Allowed origin',

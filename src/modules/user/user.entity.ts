@@ -9,21 +9,36 @@ export interface UserDocument extends Omit<TUser, 'favouriteOffers'>, Document {
   updatedAt: Date;
 
   setPassword(password: string, salt: string): void;
+
   getPassword(): string;
 }
 
 const userSchema = new Schema<UserDocument>(
   {
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true, match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'] },
-    avatarPath: { type: String },
+    name: {
+      type: String,
+      required: true,
+      minlength: [1, 'Name must be at least 1 character'],
+      maxlength: [15, 'Name must be at most 15 characters'],
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+    },
+    avatarPath: {
+      type: String,
+      default: '/img/avatars/default.png',
+      match: [/\.(jpe?g|png)$/i, 'Avatar must be a .jpg or .png image'],
+    },
     password: { type: String, required: true },
     type: { type: String, required: true, enum: [...USER_TYPES] },
-    favouriteOffers: { type: [Schema.Types.ObjectId], ref: 'Offer', default: [], },
+    favouriteOffers: { type: [Schema.Types.ObjectId], ref: 'Offer', default: [] },
   },
   {
     timestamps: true,
-    collection: 'users'
+    collection: 'users',
   }
 );
 

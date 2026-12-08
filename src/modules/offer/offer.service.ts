@@ -7,6 +7,7 @@ import { Component, TCity } from '../../types/index.js';
 import { ILogger } from '../../shared/logging/index.js';
 import { CommentDocument } from '../comment/index.js';
 import { NotFoundError } from '../../shared/errors/index.js';
+import { UserDocument } from '../user/index.js';
 
 @injectable()
 export class OfferService implements IOfferService {
@@ -17,10 +18,10 @@ export class OfferService implements IOfferService {
   ) {
   }
 
-  public async create(dto: CreateOfferDto, authorId: string): Promise<OfferDocument> {
+  public async create(dto: CreateOfferDto, author: UserDocument): Promise<OfferDocument> {
     const offerData = {
       ...dto,
-      author: new Types.ObjectId(authorId),
+      author: author._id,
       publishDate: new Date(),
       commentsCount: 0,
       rating: 1, // рейтинг по умолчанию для нового предложения? (странно ставить какой-то рейтинг без отзывов, но по ТЗ рейтинг обязателен)
@@ -51,28 +52,42 @@ export class OfferService implements IOfferService {
   }
 
   public async delete(offer: OfferDocument): Promise<void> {
-    await this.commentModel.deleteMany({ offerId: new Types.ObjectId(offer._id) }).exec();
+    await this.commentModel.deleteMany({ offerId: offer._id }).exec();
     await this.offerModel.findByIdAndDelete(offer._id).exec();
     this.logger.info(`Offer and its comments deleted: ${offer._id}`);
   }
 
-  public async updateRatingAndCommentsCount(offerId: string): Promise<void> {
-    const comments = await this.commentModel.find({ offerId: new Types.ObjectId(offerId) });
+  public async updateRatingAndCommentsCount(offer: OfferDocument): Promise<void> {
+    const comments = await this.commentModel
+      .find({ offerId: offer._id })
+      .exec();
     const commentsCount = comments.length;
 
     const averageRating = commentsCount > 0
       ? comments.reduce((sum, comment) => sum + comment.rating, 0) / commentsCount
       : 1;
 
-    await this.offerModel.findByIdAndUpdate(offerId, {
-      commentsCount,
-      rating: Number(averageRating.toFixed(1)),
-    }).exec();
+    await this.offerModel.findByIdAndUpdate(
+      offer._id,
+      {
+        commentsCount,
+        rating: Number(averageRating.toFixed(1)),
+      },
+      {
+        runValidators: true,
+      }
+    ).exec();
   }
 
   public async update(offer: OfferDocument, dto: UpdateOfferDto): Promise<OfferDocument> {
     const updatedOffer = await this.offerModel
-      .findByIdAndUpdate(offer._id, dto, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        offer._id,
+        dto,
+        {
+          returnDocument: 'after',
+          runValidators: true,
+        })
       .populate('author')
       .exec();
 

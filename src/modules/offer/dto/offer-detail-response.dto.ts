@@ -1,7 +1,7 @@
 import { OfferDocument } from '../offer.entity.js';
 import { isPopulatedUser } from '../../../shared/utils/index.js';
 
-export type OfferResponseDto = {
+export type OfferDetailResponseDto = {
   id: string;
   title: string;
   description: string;
@@ -28,7 +28,7 @@ export type OfferResponseDto = {
   };
 };
 
-export function mapOfferToResponse(offer: OfferDocument, isFavorite: boolean): OfferResponseDto {
+export function mapOfferToDetailResponse(offer: OfferDocument, isFavorite: boolean): OfferDetailResponseDto {
   const author = offer.author;
 
   if (!isPopulatedUser(author)) {

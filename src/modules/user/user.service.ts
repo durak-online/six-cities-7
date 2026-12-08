@@ -1,5 +1,5 @@
 import { inject, injectable } from 'inversify';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { IUserService } from './user-service.interface.js';
 import { UserDocument } from './user.entity.js';
 import { CreateUserDto } from './dto/index.js';
@@ -72,17 +72,13 @@ export class UserService implements IUserService {
     return user;
   }
 
-  public async getFavouriteOffers(id: string): Promise<OfferDocument[]> {
-    const user = await this.userModel.findById(id).exec();
-    if (!user) {
-      throw new NotFoundError(`User ${id} not found`);
-    }
+  public async getFavouriteOffers(user: UserDocument): Promise<OfferDocument[]> {
     return this.offerService.findByIds(user.favouriteOffers.map((o) => o.toString()));
   }
 
-  public async setFavouriteOffer(id: string, offer: OfferDocument, state: boolean): Promise<OfferDocument> {
+  public async setFavouriteOffer(user: UserDocument, offer: OfferDocument, state: boolean): Promise<OfferDocument> {
     await this.userModel.updateOne(
-      { _id: new Types.ObjectId(id) },
+      { _id: user._id },
       state
         ? { $addToSet: { favouriteOffers: offer._id } }
         : { $pull: { favouriteOffers: offer._id } }
@@ -91,15 +87,21 @@ export class UserService implements IUserService {
     return offer;
   }
 
-  public async updateAvatar(id: string, avatarUrl: string): Promise<boolean> {
-    return await this.userModel.updateOne(
-      { _id: new Types.ObjectId(id) },
-      { $set: { avatarUrl: avatarUrl } }
-    ).exec()
-      .then(() => true)
-      .catch((err: Error) => {
-        this.logger.error('Error while updating user avatarUrl', err);
-        return false;
-      });
+  public async updateAvatar(user: UserDocument, avatarPath: string): Promise<UserDocument> {
+    const updated = await this.userModel
+      .findByIdAndUpdate(
+        user._id,
+        { $set: { avatarPath } },
+        {
+          returnDocument: 'after',
+          runValidators: true,
+        },
+      ).exec();
+
+    if (!updated) {
+      throw new NotFoundError(`User ${user._id} not found`);
+    }
+
+    return updated;
   }
 }

@@ -14,7 +14,7 @@ export class CreateUserDto {
 
   @IsOptional()
   @Matches(IMAGE_PATH_RE, { message: 'Photo url must be a valid image path' })
-  public avatarPath!: string;
+  public avatarPath?: string;
 
   @IsNotEmpty()
   @IsString({ message: 'Password must be a string' })
