@@ -31,7 +31,7 @@ export function mapCommentToResponse(comment: CommentDocument): CommentResponseD
       id: author._id.toString(),
       name: author.name,
       email: author.email,
-      avatarPath: author.photoUrl,
+      avatarPath: author.avatarPath,
       userType: author.type,
     },
   };

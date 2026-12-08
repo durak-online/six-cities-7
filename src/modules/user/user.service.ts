@@ -27,7 +27,7 @@ export class UserService implements IUserService {
     const userData = {
       name: dto.name,
       email: dto.email,
-      photoUrl: dto.photoUrl,
+      avatarPath: dto.avatarPath,
       password: createSHA256(dto.password, salt),
       type: asUserType(dto.userType),
     };

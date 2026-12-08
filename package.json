@@ -51,6 +51,7 @@
     "got": "^16.0.0",
     "http-status-codes": "^2.3.0",
     "inversify": "^8.2.3",
+    "jose": "^6.3.0",
     "mongoose": "^9.11.2",
     "multer": "^2.5.0",
     "pino": "^10.4.0",

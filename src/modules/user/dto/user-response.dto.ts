@@ -13,7 +13,7 @@ export function mapUserToResponse(user: UserDocument): UserResponseDto {
     id: user._id.toString(),
     name: user.name,
     email: user.email,
-    avatarPath: user.photoUrl || '/img/avatars/default.png',
+    avatarPath: user.avatarPath || '/img/avatars/default.png',
     userType: user.type,
   };
 }

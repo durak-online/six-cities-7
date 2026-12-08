@@ -1,6 +1,8 @@
 import { RequestHandler, Response, Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { IMiddleware } from '../middlewares/index.js';
+import { UserDocument } from '../../modules/user/index.js';
+import { UnauthorizedError } from '../../shared/errors/index.js';
 
 export abstract class BaseController {
   public abstract readonly path: string;
@@ -33,5 +35,12 @@ export abstract class BaseController {
       return;
     }
     router.use(...this.use(...middlewares));
+  }
+
+  protected getCurrentUser(req: { user?: UserDocument }): UserDocument {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+    return req.user;
   }
 }

@@ -1,0 +1,63 @@
+### 1. Регистрация
+POST {{host}}/users
+Content-Type: application/json
+
+{
+  "name": "{{name}}",
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "userType": "common"
+}
+
+> {%
+  client.test("register returns 201 or 409", () => {
+    client.assert(response.status === 201 || response.status === 409, `expected 201 or 409, got ${response.status}`);
+  });
+%}
+
+### 2. Логин — сохраняет токен в authToken
+# @name login
+POST {{host}}/users/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+> {%
+  client.test("login returns 200", () => {
+    client.assert(response.status === 200, `expected 200, got ${response.status}`);
+  });
+  client.test("login returns token", () => {
+    client.assert(typeof response.body.token === "string" && response.body.token.length > 0, "token is missing or empty");
+  });
+  client.global.set("authToken", response.body.token);
+%}
+
+### 3. /users/me с токеном — должен вернуть того же пользователя
+GET {{host}}/users/me
+Accept: application/json
+Authorization: Bearer {{authToken}}
+
+> {%
+  client.test("me returns 200", () => {
+    client.assert(response.status === 200, `expected 200, got ${response.status}`);
+  });
+  client.test("me returns same email", () => {
+    client.assert(response.body.email === request.environment.get("email"), "email mismatch");
+  });
+  client.test("me returns id", () => {
+    client.assert(typeof response.body.id === "string" && response.body.id.length > 0, "id is missing");
+  });
+%}
+
+### 4. (контроль) /users/me без токена — должен вернуть 401
+GET {{host}}/users/me
+Accept: application/json
+
+> {%
+  client.test("me without token returns 401", () => {
+    client.assert(response.status === 401, `expected 401, got ${response.status}`);
+  });
+%}

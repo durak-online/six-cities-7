@@ -76,7 +76,7 @@ export class ImportCommand implements ICommand {
         const user = await this.userService.findOrCreate(
           {
             email: offer.author.email,
-            photoUrl: offer.author.photoUrl || 'default-avatar.jpg',
+            avatarPath: offer.author.avatarPath || 'default-avatar.jpg',
             name: name || 'Unknown',
             password: offer.author.password || '123456',
             userType: offer.author.type || 'common',
