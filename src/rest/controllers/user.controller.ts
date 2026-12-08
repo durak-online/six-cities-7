@@ -9,6 +9,8 @@ import { CreateUserDto, mapUserToResponse } from '../../modules/user/index.js';
 import { BadRequestError } from '../../shared/errors/index.js';
 import { AuthMiddleware, validateDto } from '../middlewares/index.js';
 import { imageUploadMiddleware } from '../middlewares/image-upload.middleware.js';
+import { requireAuth } from '../middlewares/require-auth.middleware.js';
+import { JwtService } from '../../shared/jwt/index.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -18,12 +20,17 @@ export class UserController extends BaseController {
     @inject(Component.IUserService) private readonly userService: IUserService,
     @inject(Component.IConfig) private readonly config: IConfig<RestSchema>,
     @inject(Component.AuthMiddleware) private readonly authMiddleware: AuthMiddleware,
+    @inject(Component.JwtService) private readonly jwtService: JwtService,
   ) {
     super();
   }
 
   public override getRouter(): Router {
     const router = Router();
+
+    const authRequired = [
+      this.authMiddleware, requireAuth
+    ];
 
     router.post('/',
       this.use(validateDto(CreateUserDto)),
@@ -35,12 +42,12 @@ export class UserController extends BaseController {
     );
 
     router.get('/me',
-      this.use(this.authMiddleware),
+      this.use(...authRequired),
       asyncHandler(this.getMe.bind(this))
     );
     router.post(
       '/me/avatar',
-      this.use(this.authMiddleware, imageUploadMiddleware({
+      this.use(...authRequired, imageUploadMiddleware({
         uploadDir: this.config.get('UPLOAD_DIRECTORY'),
         folder: 'avatars',
         fieldName: 'avatar',
@@ -66,20 +73,17 @@ export class UserController extends BaseController {
     res: Response
   ): Promise<void> {
     const salt = this.config.get('SALT');
-
-    await this.userService.verifyUser(req.body.email, req.body.password, salt);
-
-    // TODO генерировать JWT токен
-    const mockToken = 'mock-jwt-token';
-
-    this.ok(res, { token: mockToken });
+    const user = await this.userService.verifyUser(req.body.email, req.body.password, salt);
+    const token = await this.jwtService.sign(user._id.toString());
+    this.ok(res, { token });
   }
 
   private async getMe(
     req: Request,
     res: Response
   ): Promise<void> {
-    this.ok(res, mapUserToResponse(req.user));
+    const user = this.getCurrentUser(req);
+    this.ok(res, mapUserToResponse(user));
   }
 
   private async uploadAvatar(req: Request, res: Response): Promise<void> {
@@ -87,8 +91,9 @@ export class UserController extends BaseController {
       throw new BadRequestError('Avatar file is required (form field "avatar")');
     }
 
+    const user = this.getCurrentUser(req);
     const relativeUrl = `/img/avatars/${req.file.filename}`;
-    const success = await this.userService.updateAvatar(req.user._id.toString(), relativeUrl);
+    const success = await this.userService.updateAvatar(user._id.toString(), relativeUrl);
     this.ok(res, { success });
   }
 }

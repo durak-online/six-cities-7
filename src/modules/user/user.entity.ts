@@ -16,7 +16,7 @@ const userSchema = new Schema<UserDocument>(
   {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'] },
-    photoUrl: { type: String },
+    avatarPath: { type: String },
     password: { type: String, required: true },
     type: { type: String, required: true, enum: [...USER_TYPES] },
     favouriteOffers: { type: [Schema.Types.ObjectId], ref: 'Offer', default: [], },

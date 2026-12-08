@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsNotEmpty, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { TUserType } from '../../../types/index.js';
 import { IMAGE_PATH_RE, USER_TYPES } from '../../../constants/index.js';
 
@@ -12,8 +12,9 @@ export class CreateUserDto {
   @IsEmail({}, { message: 'Email must be a valid email address' })
   public email!: string;
 
+  @IsOptional()
   @Matches(IMAGE_PATH_RE, { message: 'Photo url must be a valid image path' })
-  public photoUrl!: string;
+  public avatarPath!: string;
 
   @IsNotEmpty()
   @IsString({ message: 'Password must be a string' })

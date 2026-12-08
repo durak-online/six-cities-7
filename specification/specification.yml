@@ -58,7 +58,7 @@ components:
         email:
           type: string
           format: email
-        photoUrl:
+        avatarPath:
           type: string
           example: "/img/avatars/john.jpg"
         password:
@@ -146,7 +146,7 @@ components:
 
     createOfferDto:
       type: object
-      required: [ title, description, city, previewUrl, photoUrls, isPremium, housingType, roomsCount, guestsCount, price, amenities, location ]
+      required: [ title, description, city, previewUrl, photoUrls, isPremium, housingType, roomsCount, guestsCount, price, conveniences, location ]
       properties:
         title:
           type: string
@@ -342,6 +342,8 @@ paths:
                 $ref: '#/components/schemas/offer'
         '400':
           description: Невалидный id
+        '404':
+          description: Предложение не найдено
     # 5.2 Редактирование
     patch:
       tags: [ offers ]
@@ -365,6 +367,8 @@ paths:
           description: Не авторизован
         '403':
           description: Принадлежит другому пользователю
+        '404':
+          description: Предложение не найдено
     # 5.3 Удаление
     delete:
       tags: [ offers ]
@@ -382,6 +386,8 @@ paths:
           description: Не авторизован
         '403':
           description: Принадлежит другому пользователю
+        '404':
+          description: Предложение не найдено
 
   /offers/{offerId}/comments:
     # 5.6 Список комментариев
@@ -401,6 +407,8 @@ paths:
                   $ref: '#/components/schemas/comment'
         '400':
           description: Невалидный id
+        '404':
+          description: Предложение не найдено
     # 5.7 Добавление комментария
     post:
       tags: [ comments ]
@@ -422,6 +430,8 @@ paths:
           description: Невалидные данные
         '401':
           description: Не авторизован
+        '404':
+          description: Предложение не найдено
 
   /offers/premium/{city}:
     # 5.12 Премиальные предложения для города
@@ -482,6 +492,8 @@ paths:
           description: Невалидный id
         '401':
           description: Не авторизован
+        '404':
+          description: Предложение не найдено
     delete:
       tags: [ offers ]
       summary: Удалить предложение из избранного
@@ -496,6 +508,8 @@ paths:
           description: Невалидный id
         '401':
           description: Не авторизован
+        '404':
+          description: Предложение не найдено
 
   # 5.8 Создание пользователя
   /users:
@@ -579,8 +593,8 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: image
-              required: true
+              type: object
+              required: [ avatar ]
               properties:
                 avatar:
                   type: string
@@ -639,8 +653,8 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: image
-              required: true
+              type: object
+              required: [ photo ]
               properties:
                 photo:
                   type: string

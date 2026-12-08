@@ -55,7 +55,7 @@ export function mapOfferToResponse(offer: OfferDocument, isFavorite: boolean): O
       id: author._id.toString(),
       name: author.name,
       email: author.email,
-      avatarPath: author.photoUrl,
+      avatarPath: author.avatarPath,
       userType: author.type,
     },
     commentsCount: offer.commentsCount,

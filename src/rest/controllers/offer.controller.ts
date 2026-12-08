@@ -15,6 +15,7 @@ import {
   ownsDocumentMiddleware,
   AuthMiddleware, IDocumentLoader
 } from '../middlewares/index.js';
+import { requireAuth } from '../middlewares/require-auth.middleware.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -45,10 +46,12 @@ export class OfferController extends BaseController {
 
     router.get('/', asyncHandler(this.getMany.bind(this)));
     router.post('/',
-      this.use(validateDto(CreateOfferDto)),
+      this.use(requireAuth, validateDto(CreateOfferDto)),
       asyncHandler(this.create.bind(this))
     );
-    router.get('/favorites', asyncHandler(this.getFavorites.bind(this)));
+    router.get('/favorites',
+      this.use(requireAuth),
+      asyncHandler(this.getFavorites.bind(this)));
     router.get('/premium/:city',
       this.use(validateCityNameParam('city')),
       asyncHandler(this.getPremiumByCity.bind(this))
@@ -60,6 +63,7 @@ export class OfferController extends BaseController {
     );
     router.patch('/:offerId',
       this.use(
+        requireAuth,
         validateObjectIdParam('offerId'),
         offerLoader.middleware,
         offerOwned,
@@ -69,6 +73,7 @@ export class OfferController extends BaseController {
     );
     router.delete('/:offerId',
       this.use(
+        requireAuth,
         validateObjectIdParam('offerId'),
         offerLoader.middleware,
         offerOwned
@@ -76,11 +81,19 @@ export class OfferController extends BaseController {
       asyncHandler(this.deleteOne.bind(this, offerLoader))
     );
     router.post('/:offerId/favorite',
-      this.use(validateObjectIdParam('offerId'), offerLoader.middleware),
+      this.use(
+        requireAuth,
+        validateObjectIdParam('offerId'),
+        offerLoader.middleware
+      ),
       asyncHandler(this.postFavorite.bind(this, offerLoader))
     );
     router.delete('/:offerId/favorite',
-      this.use(validateObjectIdParam('offerId'), offerLoader.middleware),
+      this.use(
+        requireAuth,
+        validateObjectIdParam('offerId'),
+        offerLoader.middleware
+      ),
       asyncHandler(this.deleteFavorite.bind(this, offerLoader))
     );
 
@@ -93,7 +106,7 @@ export class OfferController extends BaseController {
   ): Promise<void> {
     const limit = req.query.limit ? Number(req.query.limit) : 60;
     const offers = await this.offerService.findAll(limit);
-    const favourites = new Set(req.user.favouriteOffers ?? []);
+    const favourites = new Set(req.user?.favouriteOffers ?? []);
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
@@ -101,7 +114,8 @@ export class OfferController extends BaseController {
     req: Request<unknown, unknown, CreateOfferDto>,
     res: Response
   ): Promise<void> {
-    const offer = await this.offerService.create(req.body, req.user._id.toString());
+    const user = this.getCurrentUser(req);
+    const offer = await this.offerService.create(req.body, user._id.toString());
     this.created(res, mapOfferToResponse(offer, false));
   }
 
@@ -111,7 +125,7 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offer = loader.get(req.params.offerId);
-    const favourites = new Set(req.user.favouriteOffers ?? []);
+    const favourites = new Set(req.user?.favouriteOffers ?? []);
     this.ok(res, mapOfferToResponse(offer, favourites.has(offer._id)));
   }
 
@@ -124,7 +138,7 @@ export class OfferController extends BaseController {
     const updated = await this.offerService.update(offer, req.body);
     loader.invalidate(req.params.offerId);
 
-    const favourites = new Set(req.user.favouriteOffers ?? []);
+    const favourites = new Set(req.user?.favouriteOffers ?? []);
     this.ok(res, mapOfferToResponse(updated, favourites.has(updated._id)));
   }
 
@@ -144,7 +158,7 @@ export class OfferController extends BaseController {
     res: Response
   ): Promise<void> {
     const offers = await this.offerService.findPremiumByCity(req.params.city);
-    const favourites = new Set(req.user.favouriteOffers ?? []);
+    const favourites = new Set(req.user?.favouriteOffers ?? []);
     this.ok(res, offers.map((o) => mapOfferToResponse(o, favourites.has(o._id))));
   }
 
@@ -152,7 +166,8 @@ export class OfferController extends BaseController {
     req: Request,
     res: Response
   ): Promise<void> {
-    const offers = await this.userService.getFavouriteOffers(req.user._id.toString());
+    const user = this.getCurrentUser(req);
+    const offers = await this.userService.getFavouriteOffers(user._id.toString());
     this.ok(res, offers.map((o) => mapOfferToResponse(o, true)));
   }
 
@@ -161,8 +176,9 @@ export class OfferController extends BaseController {
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
+    const user = this.getCurrentUser(req);
     const offer = loader.get(req.params.offerId);
-    await this.userService.setFavouriteOffer(req.user._id.toString(), offer, true);
+    await this.userService.setFavouriteOffer(user._id.toString(), offer, true);
     this.ok(res, mapOfferToResponse(offer, true));
   }
 
@@ -171,8 +187,9 @@ export class OfferController extends BaseController {
     req: Request<{ offerId: string }>,
     res: Response
   ): Promise<void> {
+    const user = this.getCurrentUser(req);
     const offer = loader.get(req.params.offerId);
-    await this.userService.setFavouriteOffer(req.user._id.toString(), offer, false);
+    await this.userService.setFavouriteOffer(user._id.toString(), offer, false);
     this.ok(res, mapOfferToResponse(offer, false));
   }
 }

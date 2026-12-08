@@ -13,6 +13,7 @@ export const Component = {
   ExceptionFilter: Symbol.for('ExceptionFilter'),
   Controller: Symbol.for('Controller'),
   AuthMiddleware: Symbol.for('AuthMiddleware'),
+  JwtService: Symbol.for('JwtService'),
 
   ImportCommand: Symbol.for('ImportCommand'),
 } as const;

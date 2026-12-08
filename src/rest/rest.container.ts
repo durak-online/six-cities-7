@@ -13,6 +13,7 @@ import {
   UserController
 } from './controllers/index.js';
 import { AuthMiddleware, IMiddleware } from './middlewares/index.js';
+import { JwtService } from '../shared/jwt/index.js';
 
 export const restModule = new ContainerModule((options) => {
   options.bind<RestApp>(Component.RestApp).to(RestApp).inSingletonScope();
@@ -27,4 +28,6 @@ export const restModule = new ContainerModule((options) => {
   options.bind<BaseController>(Component.Controller).to(ImageController).inSingletonScope();
 
   options.bind<IMiddleware>(Component.AuthMiddleware).to(AuthMiddleware).inSingletonScope();
+
+  options.bind<JwtService>(Component.JwtService).to(JwtService).inSingletonScope();
 });
